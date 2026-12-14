@@ -393,18 +393,22 @@
     }
 
     // --- Event Handling ---
-    function handleInteraction(clientX, clientY) {
-        if (paused) return;
+    function updatePointerPos(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
-        
         // Convert screen coordinates to native 800x600 game coordinates
         // If scale is 1 (desktop), this works normally. If scaled (mobile), this adjusts for the zoom.
-        const pos = { 
-            x: (clientX - rect.left) / scale, 
-            y: (clientY - rect.top) / scale 
-        };
+        mousePos.x = (clientX - rect.left) / scale;
+        mousePos.y = (clientY - rect.top) / scale;
+        return { x: mousePos.x, y: mousePos.y };
+    }
+
+    function handleInteraction(clientX, clientY) {
+        if (paused) return;
+        const pos = updatePointerPos(clientX, clientY);
 
         if (mode === "superEasy" && squares.length > 0) {
+            squares[0].x = pos.x - SQUARE_SIZE / 2;
+            squares[0].y = pos.y - SQUARE_SIZE / 2;
             squaresClicked++;
             reactionTimes.push(getTime() - squares[0].createdAt);
             currentStreak++;
@@ -436,16 +440,18 @@
 
     canvas.addEventListener("touchstart", e => {
         e.preventDefault();
-        const touch = e.touches[0];
-        handleInteraction(touch.clientX, touch.clientY);
+        const touch = e.changedTouches[0] || e.touches[0];
+        if (touch) handleInteraction(touch.clientX, touch.clientY);
     }, { passive: false });
 
+    canvas.addEventListener("touchmove", e => {
+        e.preventDefault();
+        const touch = e.changedTouches[0] || e.touches[0];
+        if (touch) updatePointerPos(touch.clientX, touch.clientY);
+    }, { passive: false });
 
     canvas.addEventListener("mousemove", event => {
-      const rect = canvas.getBoundingClientRect();
-      // Adjust mouse pos by scale for "superEasy" mode tracking
-      mousePos.x = (event.clientX - rect.left) / scale;
-      mousePos.y = (event.clientY - rect.top) / scale;
+      updatePointerPos(event.clientX, event.clientY);
     });
 
     function togglePause() {
